@@ -73,7 +73,10 @@ Dispatch each phase with this prompt, substituting `<name>`, `<tier>` and
 >
 > Your first action, before reading anything else, is to append exactly one row to
 > `docs/agent-invocations.md`:
-> `| <phase number> | <name> | <tier> | <model> | <tool> | <ISO 8601 timestamp> |`
+> `| <phase number> | <name> | <tier> | <model> | <tool> | <timestamp> |`
+>
+> Get `<timestamp>` by running `node -e "console.log(new Date().toISOString())"`.
+> Do not write a timestamp you did not read from that command.
 >
 > Then read `agents/<name>.agent.md` and execute it exactly, for
 > `BUG_ID=001-bill-splitting-errors`. Read and obey every file listed in its
@@ -93,6 +96,10 @@ Create `docs/agent-invocations.md` during preflight with this header:
 Every agent logs its own start this way, on every tool, so the log is a single
 record of which agent ran on which model in what order. Six rows in ascending
 order is what a complete run looks like; a gap means a phase never started.
+
+An agent has no reliable sense of wall-clock time, which is why the timestamp has
+to come out of a command. Timestamps that drift or run backwards mean an agent
+guessed, so treat that as a bug in the run, not a rounding error.
 
 | # | Agent | Reads | Writes | Gate |
 |---|---|---|---|---|
