@@ -2,3 +2,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Pipeline run transcripts are evidence, not noise; the root .gitignore drops *.log
+!docs/*.log
+!docs/cursor-run/*.log
