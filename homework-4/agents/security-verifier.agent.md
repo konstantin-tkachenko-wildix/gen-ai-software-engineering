@@ -6,8 +6,8 @@ model_tier: deep-reasoning
 model:
   claude: opus
   codex: gpt-5.6-sol
-  opencode: anthropic/claude-opus-4-6
-  cursor: opus-4.6-thinking
+  opencode: anthropic/claude-opus-5
+  cursor: claude-opus-5-thinking-high
 model_rationale: >
   Security review is adversarial reasoning about what an attacker could reach,
   and severity calls carry weight. It also has to notice what is absent, which is

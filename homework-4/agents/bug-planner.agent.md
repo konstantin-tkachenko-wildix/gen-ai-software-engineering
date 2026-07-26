@@ -6,8 +6,8 @@ model_tier: balanced
 model:
   claude: sonnet
   codex: gpt-5.6-terra
-  opencode: anthropic/claude-sonnet-4-6
-  cursor: sonnet-4.6-thinking
+  opencode: anthropic/claude-sonnet-5
+  cursor: claude-sonnet-5-medium
 model_rationale: >
   Real design judgement, but working from a brief that has already been verified,
   over four small modules. The decisions are the well-understood kind (distribute

@@ -33,14 +33,32 @@ again. The phase prompt already ends with "Execute only this phase; do not
 orchestrate the pipeline", and `AGENTS.md` honours it. Keep that sentence in
 every prompt you pass.
 
-## Model resolution
+## Agent to model mapping
 
-Read `model.opencode` from the frontmatter of the agent's own file. OpenCode uses
-`provider/model` form, for example `anthropic/claude-opus-4-6`.
+OpenCode uses `provider/model` form.
+
+| # | Agent | Tier | `-m` value |
+|---|---|---|---|
+| 1 | `bug-researcher` | balanced | `anthropic/claude-sonnet-5` |
+| 2 | `research-verifier` | deep-reasoning | `anthropic/claude-opus-5` |
+| 3 | `bug-planner` | balanced | `anthropic/claude-sonnet-5` |
+| 4 | `bug-fixer` | fast-cheap | `anthropic/claude-haiku-4-5` |
+| 5 | `security-verifier` | deep-reasoning | `anthropic/claude-opus-5` |
+| 6 | `unit-test-generator` | fast-cheap | `anthropic/claude-haiku-4-5` |
+
+This table is a convenience view. The **authoritative** value is `model.opencode`
+in that agent's own frontmatter, and AGENTS.md preflight cross-checks the two. If
+they disagree, stop rather than guessing which is right.
 
 Because OpenCode is provider-agnostic, these ids depend on which providers you
-have configured. `opencode models` lists what is actually available to you. If
-you are running with a different provider, substitute the equivalent tier —
+have configured, and unlike the Claude Code and Cursor adapters they have **not**
+been verified against an installed CLI. Confirm before your first run:
+
+```bash
+opencode models
+```
+
+If you are running with a different provider, substitute the equivalent tier —
 `agents/*.agent.md` documents the intended tier alongside the id.
 
 ## Quirks

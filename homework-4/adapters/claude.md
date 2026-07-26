@@ -35,10 +35,20 @@ Do **not** create files under `.claude/agents/`. The per-invocation `model`
 parameter is what pins the model, so agent definition files would only duplicate
 `agents/*.agent.md`.
 
-## Model resolution
+## Agent to model mapping
 
-Read the `model.claude` value from the frontmatter of the agent's own file, for
-example `agents/bug-fixer.agent.md` gives `haiku`.
+| # | Agent | Tier | `--model` / `model:` value |
+|---|---|---|---|
+| 1 | `bug-researcher` | balanced | `sonnet` |
+| 2 | `research-verifier` | deep-reasoning | `opus` |
+| 3 | `bug-planner` | balanced | `sonnet` |
+| 4 | `bug-fixer` | fast-cheap | `haiku` |
+| 5 | `security-verifier` | deep-reasoning | `opus` |
+| 6 | `unit-test-generator` | fast-cheap | `haiku` |
+
+This table is a convenience view. The **authoritative** value is `model.claude`
+in that agent's own frontmatter, and AGENTS.md preflight cross-checks the two.
+If they disagree, stop rather than guessing which is right.
 
 Aliases (`opus`, `sonnet`, `haiku`, `fable`) resolve to the current model in that
 family, which is why this project pins aliases rather than dated model ids.
@@ -58,12 +68,6 @@ Claude Code resolves a subagent's model in this order, highest first:
 - The main session's own model does not matter — every phase runs in a subagent
   with its model set explicitly.
 - Subagents nest at most 5 deep. This pipeline uses one level.
-
-## Verifying which model actually ran
-
-Claude Code writes a transcript per subagent under the session's
-`subagents/agent-*.jsonl`. The model id appears in each. Use this to confirm the
-run really used three different tiers rather than assuming it did.
 
 ## Fallback
 

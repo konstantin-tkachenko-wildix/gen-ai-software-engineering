@@ -41,11 +41,18 @@ to use. Guessing wrong means every phase runs on the wrong model.
 
 From the `homework-4/` directory:
 
-1. `npm install` if `node_modules/` is absent.
-2. `npm test` and record the result as the baseline. It should be green; if it is
+1. `git status --short src tests` — the working tree **must be clean** for `src/`
+   and `tests/`. If a previous run left fixes applied, stop and tell the user to
+   revert; research done against an already-fixed tree is meaningless.
+2. `npm install` if `node_modules/` is absent.
+3. `npm test` and record the result as the baseline. It should be green; if it is
    already red, stop and report — the pipeline cannot distinguish its own
    breakage from pre-existing breakage.
-3. `git rev-parse --short HEAD` and record it. Agents cite it in their reports.
+4. `git rev-parse --short HEAD` and record it. Agents cite it in their reports.
+5. **Cross-check the model mapping.** For each of the six agents, compare the
+   model in your adapter's "Agent to model mapping" table against `model.<tool>`
+   in that agent's own frontmatter. The frontmatter is authoritative. If any pair
+   disagrees, stop and report the mismatch — do not guess which is correct.
 
 ---
 
@@ -58,14 +65,34 @@ bug-researcher → research-verifier → bug-planner → bug-fixer → security-
 
 `BUG_ID` for this run is `001-bill-splitting-errors`.
 
-Dispatch each phase with this prompt, substituting `<name>`, and using the
-mechanism your adapter describes:
+Dispatch each phase with this prompt, substituting `<name>`, `<tier>` and
+`<model>`, and using the mechanism your adapter describes:
 
-> You are the `<name>` agent for HW4. Read `agents/<name>.agent.md` and execute
-> it exactly, for `BUG_ID=001-bill-splitting-errors`. Read and obey every file
-> listed in its `skills:` frontmatter before you start. Work from the
-> `homework-4/` directory. Execute only this phase; do not orchestrate the
-> pipeline.
+> You are the `<name>` agent for HW4, dispatched on model `<model>` (tier
+> `<tier>`).
+>
+> Your first action, before reading anything else, is to append exactly one row to
+> `docs/agent-invocations.md`:
+> `| <phase number> | <name> | <tier> | <model> | <tool> | <ISO 8601 timestamp> |`
+>
+> Then read `agents/<name>.agent.md` and execute it exactly, for
+> `BUG_ID=001-bill-splitting-errors`. Read and obey every file listed in its
+> `skills:` frontmatter before you start. Work from the `homework-4/` directory.
+>
+> Execute only this phase; do not orchestrate the pipeline.
+
+Create `docs/agent-invocations.md` during preflight with this header:
+
+```markdown
+# Agent Invocation Log
+
+| # | Agent | Tier | Model | Tool | Started |
+|---|---|---|---|---|---|
+```
+
+Every agent logs its own start this way, on every tool, so the log is a single
+record of which agent ran on which model in what order. Six rows in ascending
+order is what a complete run looks like; a gap means a phase never started.
 
 | # | Agent | Reads | Writes | Gate |
 |---|---|---|---|---|
@@ -109,7 +136,8 @@ that violates them.
 When all six phases are done, write `docs/pipeline-run.md` containing:
 
 - the date, the tool used, and the baseline commit
-- a row per phase: agent, model **actually** used, output file, gate result
+- a row per phase: agent, model, output file, gate result — taken from
+  `docs/agent-invocations.md` and the artifacts on disk
 - the final `npm test` summary
 - anything that fell back to a default model, and why
 

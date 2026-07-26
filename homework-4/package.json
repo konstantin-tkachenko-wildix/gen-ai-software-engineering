@@ -1,8 +1,8 @@
 {
-  "name": "hw4-receipt-splitter",
+  "name": "hw4-multi-agent-pipeline",
   "version": "1.0.0",
   "private": true,
-  "description": "Sample mini application operated on by the Homework 4 four-agent pipeline",
+  "description": "A six-agent pipeline that researches, verifies, plans, fixes, security-reviews and tests a seeded sample application",
   "main": "dist/index.js",
   "bin": {
     "receipt-split": "dist/index.js"

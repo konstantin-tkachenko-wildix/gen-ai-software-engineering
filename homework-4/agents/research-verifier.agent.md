@@ -6,8 +6,8 @@ model_tier: deep-reasoning
 model:
   claude: opus
   codex: gpt-5.6-sol
-  opencode: anthropic/claude-opus-4-6
-  cursor: opus-4.6-thinking
+  opencode: anthropic/claude-opus-5
+  cursor: claude-opus-5-thinking-high
 model_rationale: >
   This is the pipeline's only defence against hallucinated research. Catching a
   reference that points two lines off, or a snippet subtly reworded into meaning

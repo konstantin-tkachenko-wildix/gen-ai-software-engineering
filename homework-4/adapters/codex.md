@@ -26,16 +26,25 @@ again. The phase prompt already ends with "Execute only this phase; do not
 orchestrate the pipeline", and `AGENTS.md` honours it. Keep that sentence in
 every prompt you pass.
 
-## Model resolution
+## Agent to model mapping
 
-Read `model.codex` from the frontmatter of the agent's own file, for example
-`agents/security-verifier.agent.md` gives `gpt-5.6-sol`.
+| # | Agent | Tier | `-m` value |
+|---|---|---|---|
+| 1 | `bug-researcher` | balanced | `gpt-5.6-terra` |
+| 2 | `research-verifier` | deep-reasoning | `gpt-5.6-sol` |
+| 3 | `bug-planner` | balanced | `gpt-5.6-terra` |
+| 4 | `bug-fixer` | fast-cheap | `gpt-5.4-mini` |
+| 5 | `security-verifier` | deep-reasoning | `gpt-5.6-sol` |
+| 6 | `unit-test-generator` | fast-cheap | `gpt-5.4-mini` |
 
-| Tier used here | Model | Notes |
-|---|---|---|
-| deep-reasoning | `gpt-5.6-sol` | detail and polish; highest reasoning |
-| balanced | `gpt-5.6-terra` | everyday workhorse |
-| fast-cheap | `gpt-5.4-mini` | ~30% of flagship quota, 2x faster, built for subagent-style work |
+This table is a convenience view. The **authoritative** value is `model.codex` in
+that agent's own frontmatter, and AGENTS.md preflight cross-checks the two. If
+they disagree, stop rather than guessing which is right.
+
+Why these three: `gpt-5.6-sol` is the detail-and-polish model with the highest
+reasoning, `gpt-5.6-terra` is the everyday workhorse, and `gpt-5.4-mini` costs
+about 30% of flagship quota at roughly twice the speed and is explicitly
+positioned for subagent-style work.
 
 ## Quirks
 

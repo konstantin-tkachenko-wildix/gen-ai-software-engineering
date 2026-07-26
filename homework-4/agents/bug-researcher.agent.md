@@ -6,8 +6,8 @@ model_tier: balanced
 model:
   claude: sonnet
   codex: gpt-5.6-terra
-  opencode: anthropic/claude-sonnet-4-6
-  cursor: sonnet-4.6-thinking
+  opencode: anthropic/claude-sonnet-5
+  cursor: claude-sonnet-5-medium
 model_rationale: >
   Wide, shallow reading across a small codebase to locate suspect code. Needs
   competent code comprehension but makes no consequential decision, and its
