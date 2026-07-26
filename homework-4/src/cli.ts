@@ -35,7 +35,12 @@ function runSplit(flags: Record<string, string>): CliResult {
   const tipPercent = Number(flags.tip ?? '0');
   const discountPercent = Number(flags.discount ?? '0');
 
-  const totalCents = computeTotalCents(subtotalCents, tipPercent, discountPercent);
+  let totalCents: number;
+  try {
+    totalCents = computeTotalCents(subtotalCents, tipPercent, discountPercent);
+  } catch (err) {
+    return { code: 1, output: err instanceof Error ? err.message : String(err) };
+  }
   const shares = splitEvenly(totalCents, people);
 
   const lines = [

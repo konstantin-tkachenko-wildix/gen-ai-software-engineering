@@ -7,8 +7,9 @@ export function splitEvenly(totalCents: number, people: number): number[] {
     throw new Error('people must be a positive integer');
   }
 
-  const share = Math.round(totalCents / people);
-  return new Array<number>(people).fill(share);
+  const base = Math.floor(totalCents / people);
+  const remainder = totalCents - base * people;
+  return Array.from({ length: people }, (_, i) => base + (i < remainder ? 1 : 0));
 }
 
 export function sumShares(shares: number[]): number {
