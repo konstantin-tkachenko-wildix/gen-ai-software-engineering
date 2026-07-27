@@ -232,4 +232,5 @@ intend to test it is the most convincing kind.
 - [`AGENTS.md`](AGENTS.md) — the orchestrator
 - [`docs/pipeline-run.md`](docs/pipeline-run.md) — the Claude run report
 - [`docs/cursor-run/`](docs/cursor-run/) — cross-tool evidence from the Cursor run
-- `docs/screenshots/` — pipeline run, applied fixes, security scan, test results
+- [`docs/screenshots/`](docs/screenshots/) — both run reports, the planning and
+  validation prompts, and the generated suite passing
