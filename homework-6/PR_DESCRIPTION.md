@@ -92,9 +92,11 @@ Slash commands live in `homework-6/.claude/commands/`, so Claude Code must be st
 
 ## 📸 Screenshots
 
-**AI workflow**
+**Planning — before any agent ran**
 
-![Specification agent prompt](https://raw.githubusercontent.com/konstantin-tkachenko-wildix/gen-ai-software-engineering/homework-6-submission/homework-6/docs/screenshots/prompt-1.png)
+![Opening prompt that scoped the homework and led to the four-agent chain design](https://raw.githubusercontent.com/konstantin-tkachenko-wildix/gen-ai-software-engineering/homework-6-submission/homework-6/docs/screenshots/prompt-1.png)
+
+**AI workflow**
 
 ![/run-pipeline skill executing](https://raw.githubusercontent.com/konstantin-tkachenko-wildix/gen-ai-software-engineering/homework-6-submission/homework-6/docs/screenshots/skill-run-pipeline.png)
 
