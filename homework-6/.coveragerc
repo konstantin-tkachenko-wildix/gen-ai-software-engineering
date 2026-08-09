@@ -1,0 +1,7 @@
+[run]
+source = pipeline,orchestrator,web_api,mcp
+omit = */tests/*,*/__pycache__/*
+
+[report]
+precision = 2
+show_missing = True
