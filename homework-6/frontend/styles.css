@@ -1,0 +1,213 @@
+/* Self-contained light theme. System fonts only: no webfont, no @import,
+   no network request of any kind. */
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #d8dce3;
+  --text: #1c2430;
+  --muted: #5b6675;
+  --accent: #14548a;
+  --settled: #14663c;
+  --settled-bg: #e4f4ea;
+  --rejected: #8c1d1d;
+  --rejected-bg: #fbe6e6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0 1.5rem 3rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.mono,
+code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-header {
+  padding: 2rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.subtitle {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  max-width: 60ch;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+#run-button {
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.35rem;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#run-button:hover:not(:disabled) {
+  background: #0f4370;
+}
+
+#run-button:disabled {
+  background: #9aa6b4;
+  border-color: #9aa6b4;
+  cursor: progress;
+}
+
+.run-status {
+  color: var(--muted);
+}
+
+.counts-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.count-card {
+  flex: 1 1 9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.count-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.count-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.summary-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.summary-item {
+  white-space: nowrap;
+}
+
+.table-wrap {
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+table {
+  width: 100%;
+  min-width: 60rem;
+  border-collapse: collapse;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #eef1f5;
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+tbody td {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid #eceef2;
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+
+/* Status and band are conveyed by weight and background as well as hue. */
+.status-settled {
+  color: var(--settled);
+  background: var(--settled-bg);
+  font-weight: 700;
+}
+
+.status-rejected {
+  color: var(--rejected);
+  background: var(--rejected-bg);
+  font-weight: 700;
+}
+
+.band-low {
+  color: #2c4a2f;
+  background: #eef5ee;
+  font-weight: 400;
+}
+
+.band-medium {
+  color: #6b4a05;
+  background: #fdf2dc;
+  font-weight: 600;
+}
+
+.band-high {
+  color: #7a3908;
+  background: #fbe3d0;
+  font-weight: 700;
+}
+
+.band-critical {
+  color: #ffffff;
+  background: #7a1414;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.empty-state {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty-state[hidden] {
+  display: none;
+}

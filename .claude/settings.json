@@ -1,0 +1,17 @@
+{
+  "$comment": "Coverage gate for homework-6. Intercepts `git push` before it runs and blocks the tool call when test coverage is below the threshold defined in homework-6/scripts/coverage_gate.py. A real .git/hooks/pre-push (installed via homework-6/scripts/install_hooks.py) enforces the same policy for pushes made outside Claude Code.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/homework-6/scripts/coverage_gate.py\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

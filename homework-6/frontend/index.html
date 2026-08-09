@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transaction Pipeline Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Transaction Pipeline Dashboard</h1>
+    <p class="subtitle">Five file-coupled stages. Every number below is read from
+      <code>shared/results/</code> &mdash; nothing is recomputed in the browser.</p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <button id="run-button" type="button">Run pipeline</button>
+      <span id="run-status" class="run-status"></span>
+    </section>
+
+    <section class="counts-strip" aria-label="Run counts">
+      <div class="count-card">
+        <span class="count-label">Transactions</span>
+        <span class="count-value" id="count-total">&mdash;</span>
+      </div>
+      <div class="count-card">
+        <span class="count-label">Settled</span>
+        <span class="count-value" id="count-settled">&mdash;</span>
+      </div>
+      <div class="count-card">
+        <span class="count-label">Rejected</span>
+        <span class="count-value" id="count-rejected">&mdash;</span>
+      </div>
+      <div class="count-card">
+        <span class="count-label">High / critical risk</span>
+        <span class="count-value" id="count-flagged">&mdash;</span>
+      </div>
+      <div class="count-card">
+        <span class="count-label">Settled total (USD)</span>
+        <span class="count-value mono" id="settled-total">&mdash;</span>
+      </div>
+    </section>
+
+    <section class="summary-panel" id="summary-panel" aria-label="Run details"></section>
+
+    <section class="table-wrap">
+      <table id="results-table">
+        <thead>
+          <tr>
+            <th scope="col">Transaction</th>
+            <th scope="col">Status</th>
+            <th scope="col">Stage</th>
+            <th scope="col">Risk score</th>
+            <th scope="col">Risk band</th>
+            <th scope="col">Settled amount</th>
+            <th scope="col">Reason</th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+      <div class="empty-state" id="empty-state">No pipeline run yet. Press
+        <strong>Run pipeline</strong> to process the sample transactions.</div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Generated pipeline artifacts — regenerated on every run, safe to delete.
+shared/
+shared/**
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
