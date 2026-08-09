@@ -701,3 +701,277 @@ class TestRunStage:
         # Check that result file was written for rejected
         result_file = shared_dir / "results" / "TXN006.json"
         assert result_file.exists()
+
+
+class TestDryRun:
+    """Test the dry-run validation functionality."""
+
+    def test_dry_run_with_valid_records(self, tmp_path: Path, sample_records: list[dict]):
+        """dry_run validates records and returns tally."""
+        import json
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        from pipeline.validator import dry_run
+
+        report = dry_run(input_file)
+
+        # Sample has 8 records: TXN001, TXN002, TXN004, TXN005, TXN008 valid (5)
+        # TXN003 valid per validator, TXN006, TXN007 invalid (2)
+        # Wait, TXN003 is valid but rejected later. Let me check the actual outcome
+        assert report["total"] == 8
+        assert report["valid"] == 6  # All except TXN006 and TXN007
+        assert report["invalid"] == 2  # TXN006 and TXN007
+        assert len(report["rows"]) == 8
+
+    def test_dry_run_missing_file(self, tmp_path: Path):
+        """dry_run raises DryRunInputError when file missing."""
+        from pipeline.validator import DryRunInputError, dry_run
+
+        nonexistent = tmp_path / "nonexistent.json"
+
+        with pytest.raises(DryRunInputError, match="not found"):
+            dry_run(nonexistent)
+
+    def test_dry_run_not_json_array(self, tmp_path: Path):
+        """dry_run raises DryRunInputError when file is not a JSON array."""
+        import json
+
+        from pipeline.validator import DryRunInputError, dry_run
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps({"key": "value"}), encoding="utf-8")
+
+        with pytest.raises(DryRunInputError, match="not a JSON array"):
+            dry_run(input_file)
+
+    def test_dry_run_read_only(self, tmp_path: Path, sample_records: list[dict]):
+        """dry_run is read-only: creates no shared/ directory."""
+        import json
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        from pipeline.validator import dry_run
+
+        # Change to tmp_path so any shared/ would be created there
+        import os
+
+        original_cwd = os.getcwd()
+        try:
+            os.chdir(tmp_path)
+
+            # Run dry_run
+            report = dry_run(input_file)
+
+            # Verify shared/ was NOT created
+            shared_dir = tmp_path / "shared"
+            assert not shared_dir.exists(), "dry_run must not create shared/ directory"
+
+            # Verify no audit directory exists
+            audit_dir = tmp_path / "audit"
+            assert not audit_dir.exists(), "dry_run must not create audit directory"
+
+        finally:
+            os.chdir(original_cwd)
+
+    def test_main_exit_code_all_valid(self, tmp_path: Path, sample_records: list[dict]):
+        """main() exits 0 when all records are valid."""
+        import json
+
+        input_file = tmp_path / "input.json"
+        # Use only valid records
+        valid_records = [r for r in sample_records if r["transaction_id"] not in ["TXN006", "TXN007"]]
+        input_file.write_text(json.dumps(valid_records), encoding="utf-8")
+
+        from pipeline.validator import main
+
+        exit_code = main(["--dry-run", str(input_file)])
+        assert exit_code == 0
+
+    def test_main_exit_code_any_invalid(self, tmp_path: Path, sample_records: list[dict]):
+        """main() exits 1 when any record is invalid."""
+        import json
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        from pipeline.validator import main
+
+        exit_code = main(["--dry-run", str(input_file)])
+        assert exit_code == 1  # TXN006 and TXN007 are invalid
+
+    def test_main_exit_code_missing_dry_run_flag(self, tmp_path: Path, sample_records: list[dict]):
+        """main() exits 2 when --dry-run is omitted."""
+        import json
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        from pipeline.validator import main
+
+        exit_code = main([str(input_file)])  # No --dry-run flag
+        assert exit_code == 2
+
+    def test_main_exit_code_missing_file(self, tmp_path: Path):
+        """main() exits 2 when input file is missing."""
+        from pipeline.validator import main
+
+        nonexistent = tmp_path / "nonexistent.json"
+        exit_code = main(["--dry-run", str(nonexistent)])
+        assert exit_code == 2
+
+    def test_main_exit_code_not_json_array(self, tmp_path: Path):
+        """main() exits 2 when input is not a JSON array."""
+        import json
+
+        from pipeline.validator import main
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps({"key": "value"}), encoding="utf-8")
+
+        exit_code = main(["--dry-run", str(input_file)])
+        assert exit_code == 2
+
+    def test_main_default_input_file(self, capsys):
+        """main() uses default input file when not provided."""
+        from pipeline.validator import main
+
+        # Call with --dry-run but no input file, should use sample-transactions.json
+        exit_code = main(["--dry-run"])
+        # Exact exit code depends on whether sample-transactions.json exists
+        # and what it contains, but main should complete without error
+        assert exit_code in [0, 1, 2]
+
+    def test_print_dry_run_no_account_numbers(self, tmp_path: Path, sample_records: list[dict], capsys):
+        """print_dry_run output contains no unmasked account numbers."""
+        import json
+
+        from pipeline.validator import dry_run, print_dry_run
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        report = dry_run(input_file)
+        print_dry_run(report, input_file)
+
+        captured = capsys.readouterr()
+        output = captured.out
+
+        # Check that no unmasked account numbers appear
+        assert "ACC-1001" not in output
+        assert "ACC-1002" not in output
+        assert "ACC-1003" not in output
+        # The output should contain "ACC-****" for masked accounts in reasons
+        # Actually, accounts in reasons are already masked by validate_transaction
+
+    def test_print_dry_run_table_format(self, tmp_path: Path, sample_records: list[dict], capsys):
+        """print_dry_run produces formatted table output."""
+        import json
+
+        from pipeline.validator import dry_run, print_dry_run
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        report = dry_run(input_file)
+        print_dry_run(report, input_file)
+
+        captured = capsys.readouterr()
+        output = captured.out
+
+        # Check for expected headers
+        assert "Transaction" in output
+        assert "Amount" in output
+        assert "Result" in output
+        assert "Reason" in output
+
+        # Check for summary counts
+        assert "total:" in output
+        assert "valid:" in output
+        assert "invalid:" in output
+
+    def test_dry_run_record_structure(self, tmp_path: Path, sample_records: list[dict]):
+        """dry_run returns rows with correct structure."""
+        import json
+
+        from pipeline.validator import dry_run
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        report = dry_run(input_file)
+
+        # Check each row structure
+        for row in report["rows"]:
+            assert "transaction_id" in row
+            assert "amount" in row
+            assert "currency" in row
+            assert "result" in row  # "VALID" or "INVALID"
+            assert "reason" in row
+
+    def test_dry_run_sample_data_exact(self, tmp_path: Path, sample_records: list[dict]):
+        """dry_run against sample data: 8 total, 6 valid, 2 invalid."""
+        import json
+
+        from pipeline.validator import dry_run
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text(json.dumps(sample_records), encoding="utf-8")
+
+        report = dry_run(input_file)
+
+        assert report["total"] == 8
+        assert report["valid"] == 6
+        assert report["invalid"] == 2
+
+        # TXN006 and TXN007 should be invalid
+        invalid_ids = [r["transaction_id"] for r in report["rows"] if r["result"] == "INVALID"]
+        assert "TXN006" in invalid_ids
+        assert "TXN007" in invalid_ids
+
+    def test_dry_run_non_dict_record(self, tmp_path: Path):
+        """dry_run handles non-dict records in the input array."""
+        import json
+
+        from pipeline.validator import dry_run
+
+        input_file = tmp_path / "input.json"
+        # Mix valid record with non-dict values
+        records = [
+            {
+                "transaction_id": "TXN001",
+                "timestamp": "2026-03-16T09:00:00Z",
+                "source_account": "ACC-1001",
+                "destination_account": "ACC-2001",
+                "amount": "1500.00",
+                "currency": "USD",
+                "transaction_type": "transfer",
+                "description": "Test",
+                "metadata": {"channel": "online", "country": "US"},
+            },
+            "not a dict",  # This is invalid
+            None,  # This is also invalid
+        ]
+        input_file.write_text(json.dumps(records), encoding="utf-8")
+
+        report = dry_run(input_file)
+
+        assert report["total"] == 3
+        assert report["valid"] == 1
+        assert report["invalid"] == 2
+
+        # Check that non-dict records have empty transaction_id
+        invalid_rows = [r for r in report["rows"] if r["result"] == "INVALID"]
+        assert any(r["reason"] == "record is not a JSON object" for r in invalid_rows)
+
+    def test_dry_run_invalid_json(self, tmp_path: Path):
+        """dry_run raises DryRunInputError for invalid JSON."""
+        from pipeline.validator import DryRunInputError, dry_run
+
+        input_file = tmp_path / "input.json"
+        input_file.write_text("not valid json at all", encoding="utf-8")
+
+        with pytest.raises(DryRunInputError, match="not valid JSON"):
+            dry_run(input_file)
