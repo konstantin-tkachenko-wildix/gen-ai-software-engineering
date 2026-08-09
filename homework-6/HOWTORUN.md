@@ -36,21 +36,33 @@ This installs `fastapi`, `uvicorn[standard]`, `mcp[cli]`, `pytest`, `pytest-cov`
 so the pipeline stages and their tests work even before this step — but the web dashboard, the MCP
 server, and coverage measurement need it.
 
-## 3. Install the push-blocking coverage gate (one-time per clone)
+## 3. Activate the push-blocking coverage gate (one-time per clone)
 
 ```
 python scripts/install_hooks.py
 ```
 
-`.git/hooks/` is not tracked by git, so this copies `scripts/pre-push` into place and makes it
-executable. From then on, `git push` runs the full test suite under coverage first and is rejected if
-coverage falls below 80% (the threshold lives once, in `scripts/coverage_gate.py`). Check status
-without changing anything with `python scripts/install_hooks.py --check`.
+The hook itself is committed at **`.githooks/pre-push`** in the repository root. This command points
+git at that directory by setting `core.hooksPath=.githooks` — nothing is copied into `.git/hooks/`,
+so the file git executes is the same file you can read and review, and it cannot drift out of date.
 
-**Non-obvious precondition:** this repository's root is one directory above `homework-6/` (the hook
-script resolves `git rev-parse --show-toplevel` and then looks for
-`homework-6/scripts/coverage_gate.py` under it), so run the installer from inside `homework-6/` as
-shown above and it will find the right repo root automatically.
+The step is needed once per clone because `core.hooksPath` is *local* config, which git cannot
+commit. Check status without changing anything:
+
+```
+python scripts/install_hooks.py --check
+```
+
+From then on `git push` runs the full test suite under coverage first and is rejected if coverage
+falls below 80% — the threshold lives in exactly one place, `scripts/coverage_gate.py`, shared with
+the Claude Code hook.
+
+**Two things worth knowing:**
+
+- `core.hooksPath` is **repository-wide**. It applies to every branch and directory in this repo, not
+  only `homework-6/`. Any other hook you had in `.git/hooks/` is ignored while it is set.
+- The hook resolves the repo root itself via `git rev-parse --show-toplevel`, so it works regardless
+  of which directory you push from.
 
 ## 4. Run the pipeline
 

@@ -9,3 +9,6 @@ __pycache__/
 .coverage
 htmlcov/
 .venv/
+
+# coverage gate scratch artifact
+coverage.json

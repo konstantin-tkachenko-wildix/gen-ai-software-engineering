@@ -1,9 +1,9 @@
 {
-  "$comment": "Coverage gate for homework-6. Intercepts `git push` before it runs and blocks the tool call when test coverage is below the threshold defined in homework-6/scripts/coverage_gate.py. A real .git/hooks/pre-push (installed via homework-6/scripts/install_hooks.py) enforces the same policy for pushes made outside Claude Code.",
+  "$comment": "Coverage gate for homework-6. Intercepts `git push` before it runs and blocks the tool call when test coverage is below the threshold defined in homework-6/scripts/coverage_gate.py. The matcher must list EVERY shell-capable tool: a matcher of just 'Bash' left `PowerShell(git push ...)` completely ungated, since the matcher tests the tool NAME, not the command. The versioned git hook at .githooks/pre-push (activated via homework-6/scripts/install_hooks.py, which sets core.hooksPath) is the actual enforcement - it is shell-agnostic and catches pushes from any tool or terminal, including ones this matcher does not know about.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",

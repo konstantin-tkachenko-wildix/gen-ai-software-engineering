@@ -182,6 +182,13 @@ response. Raw values do exist transiently in `shared/output/` intermediate paylo
 `source_account` to detect same-account structuring — which is why only `shared/results/` is served outward.
 
 **Two coverage gates, one policy.** `scripts/coverage_gate.py` holds the threshold once and is invoked both
-by a Claude Code `PreToolUse` hook (blocks `git push` inside Claude Code, exit 2) and by a real
-`.git/hooks/pre-push` (blocks it from any terminal, exit 1). The gate **fails closed**: if coverage cannot
-be measured, the push is blocked rather than allowed.
+by a Claude Code `PreToolUse` hook (blocks `git push` inside Claude Code, exit 2) and by the versioned git
+hook at `.githooks/pre-push`, activated with `core.hooksPath` so the file git runs is the reviewable file
+itself, with no copy in `.git/hooks/` to drift. The gate **fails closed**: if coverage cannot be measured,
+the push is blocked rather than allowed.
+
+The two layers are not redundant, and testing proved it. The Claude hook matches on **tool name**, so an
+early `matcher: "Bash"` left `PowerShell(git push ...)` completely ungated — a push went straight through.
+The git hook caught that same push regardless, because git invokes it itself, no matter which tool, shell,
+or terminal issued the command. The matcher is now `Bash|PowerShell`, but it will always be a list of tools
+someone remembered; the git hook is the layer that does not depend on remembering.

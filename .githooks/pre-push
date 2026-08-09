@@ -1,8 +1,12 @@
 #!/bin/sh
 # Coverage gate — git pre-push hook.
 #
-# Source of truth lives in version control; `.git/hooks/` is not versioned. Install with:
+# This file IS the hook git runs. It lives in version control at .githooks/ and git is pointed at
+# it with `core.hooksPath`, so there is no copy in .git/hooks/ to drift out of date. Activate once
+# per clone (core.hooksPath is local config and cannot itself be committed):
+#
 #     python homework-6/scripts/install_hooks.py
+#     # equivalently: git config core.hooksPath .githooks
 #
 # Delegates to the same policy script the Claude Code PreToolUse hook uses, so the threshold is
 # defined exactly once. Non-zero exit rejects the push.

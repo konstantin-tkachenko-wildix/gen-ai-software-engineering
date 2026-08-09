@@ -7,7 +7,7 @@ One policy, two entry points:
   commands exit 0 immediately and invisibly. A ``git push`` runs the suite; below threshold exits
   **2**, which tells the harness to block the call and feed stderr back as the reason.
 * **Git hook / CLI**: run with ``--cli``. Below threshold exits **1**, which makes
-  ``.git/hooks/pre-push`` reject the push.
+  ``.githooks/pre-push`` reject the push.
 
 Keeping both paths in one file is deliberate: a threshold that lives in two places will eventually
 disagree with itself.
@@ -72,18 +72,21 @@ def measure_coverage() -> tuple[float | None, str]:
     except subprocess.TimeoutExpired:
         return None, "test suite exceeded the 600s timeout"
 
-    if proc.returncode != 0:
-        tail = (proc.stdout or proc.stderr or "").strip().splitlines()[-15:]
-        return None, "test suite FAILED:\n" + "\n".join(tail)
-
-    if not COVERAGE_JSON.exists():
-        return None, "coverage report was not produced"
-
+    # One cleanup path for every outcome — an early return that skips it leaves a stray
+    # coverage.json in the working tree, which then shows up as an untracked file.
     try:
-        data = json.loads(COVERAGE_JSON.read_text(encoding="utf-8"))
-        return float(data["totals"]["percent_covered"]), ""
-    except (json.JSONDecodeError, KeyError, ValueError) as exc:
-        return None, f"could not read coverage report: {exc}"
+        if proc.returncode != 0:
+            tail = (proc.stdout or proc.stderr or "").strip().splitlines()[-15:]
+            return None, "test suite FAILED:\n" + "\n".join(tail)
+
+        if not COVERAGE_JSON.exists():
+            return None, "coverage report was not produced"
+
+        try:
+            data = json.loads(COVERAGE_JSON.read_text(encoding="utf-8"))
+            return float(data["totals"]["percent_covered"]), ""
+        except (json.JSONDecodeError, KeyError, ValueError) as exc:
+            return None, f"could not read coverage report: {exc}"
     finally:
         COVERAGE_JSON.unlink(missing_ok=True)
 
