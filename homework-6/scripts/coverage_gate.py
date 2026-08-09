@@ -94,13 +94,13 @@ def enforce(blocking_exit: int) -> int:
 
     if percent is None:
         # Fail closed. A gate that waves a push through when it cannot measure is not a gate.
-        print(f"COVERAGE GATE: cannot verify coverage — {detail}", file=sys.stderr)
+        print(f"COVERAGE GATE: cannot verify coverage - {detail}", file=sys.stderr)
         print("Push blocked. Fix the suite, then retry.", file=sys.stderr)
         return blocking_exit
 
     if percent < THRESHOLD:
         print(
-            f"COVERAGE GATE: {percent:.2f}% is below the {THRESHOLD:.0f}% threshold — push blocked.",
+            f"COVERAGE GATE: {percent:.2f}% is below the {THRESHOLD:.0f}% threshold - PUSH BLOCKED.",
             file=sys.stderr,
         )
         print(
@@ -110,7 +110,7 @@ def enforce(blocking_exit: int) -> int:
         )
         return blocking_exit
 
-    print(f"COVERAGE GATE: {percent:.2f}% meets the {THRESHOLD:.0f}% threshold — push allowed.")
+    print(f"COVERAGE GATE: {percent:.2f}% meets the {THRESHOLD:.0f}% threshold - push allowed.")
     return EXIT_ALLOW
 
 

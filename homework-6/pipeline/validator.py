@@ -5,15 +5,24 @@ emits survivors with a computed ``amount_usd`` so no later stage re-derives it.
 
 This module also owns :func:`write_result`, the single writer of terminal result
 files, because every stage needs it and the masking rules must be applied once.
+
+Running this module directly performs a strictly read-only dry run:
+``python pipeline/validator.py --dry-run [input-file]``.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import sys
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+
+if __package__ in (None, ""):  # executed as `python pipeline/validator.py`
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline import config
 from pipeline.audit import mask_account, record_audit, utc_now_iso
@@ -318,3 +327,173 @@ def run_stage(shared_dir: Path, run_id: str) -> list[dict]:
         shared_dir / "processing",
     )
     return survivors
+
+
+# --------------------------------------------------------------------------
+# Read-only dry run.
+#
+# This is the surface the /validate-transactions skill calls.  Nothing below
+# creates or writes shared/, emits an audit record, or writes a result file:
+# a skill that mutates state while claiming to inspect it is a defect.
+# --------------------------------------------------------------------------
+
+DEFAULT_DRY_RUN_INPUT = Path("sample-transactions.json")
+
+_DRY_RUN_COLUMNS = (
+    ("Transaction", 14),
+    ("Amount", 16),
+    ("Cur", 5),
+    ("Result", 8),
+    ("Reason", 70),
+)
+
+
+class DryRunInputError(Exception):
+    """The dry-run input file is missing or is not a JSON array."""
+
+
+def _read_input_records(input_path: Path) -> list:
+    """Read the input transactions without touching anything else on disk."""
+    input_path = Path(input_path)
+    if not input_path.is_file():
+        raise DryRunInputError(f"input file not found: {input_path}")
+    try:
+        with input_path.open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except json.JSONDecodeError as exc:
+        raise DryRunInputError(
+            f"input file {input_path} is not valid JSON: {exc}"
+        ) from exc
+    if not isinstance(payload, list):
+        raise DryRunInputError(f"input file {input_path} is not a JSON array")
+    return payload
+
+
+def dry_run(input_path: Path = DEFAULT_DRY_RUN_INPUT) -> dict:
+    """Validate every record in ``input_path`` and return the tally.
+
+    Pure inspection: it reads the input file and nothing else, and writes
+    nothing at all.  Returns ``{"total", "valid", "invalid", "rows"}`` where
+    each row is ``{transaction_id, amount, currency, result, reason}``.
+    """
+    records = _read_input_records(input_path)
+
+    rows: list[dict] = []
+    valid = 0
+    for record in records:
+        if not isinstance(record, dict):
+            rows.append(
+                {
+                    "transaction_id": "",
+                    "amount": "",
+                    "currency": "",
+                    "result": "INVALID",
+                    "reason": "record is not a JSON object",
+                }
+            )
+            continue
+        outcome = validate_transaction(record)
+        is_valid = outcome["status"] == "PASSED"
+        valid += 1 if is_valid else 0
+        amount = record.get("amount")
+        rows.append(
+            {
+                "transaction_id": record.get("transaction_id") or "",
+                "amount": "" if amount is None else str(amount),
+                "currency": record.get("currency") or "",
+                "result": "VALID" if is_valid else "INVALID",
+                # No reason string carries an account number; account values
+                # reaching a reason are masked by validate_transaction.
+                "reason": outcome["reason"] or "",
+            }
+        )
+
+    return {
+        "total": len(rows),
+        "valid": valid,
+        "invalid": len(rows) - valid,
+        "rows": rows,
+    }
+
+
+def _dry_run_cell(value, width: int) -> str:
+    text = "" if value is None else str(value)
+    if len(text) > width:
+        text = text[: width - 3] + "..."
+    return text.ljust(width)
+
+
+def print_dry_run(report: dict, input_path: Path) -> None:
+    """Print the dry-run table and counts.  No account number is printed."""
+    header = "  ".join(
+        _dry_run_cell(name, width) for name, width in _DRY_RUN_COLUMNS
+    ).rstrip()
+    rule = "-" * len(header)
+
+    print()
+    print(f"VALIDATION DRY RUN (read-only) - {input_path}")
+    print()
+    print(header)
+    print(rule)
+    for row in report["rows"]:
+        values = (
+            row["transaction_id"],
+            row["amount"],
+            row["currency"],
+            row["result"],
+            row["reason"],
+        )
+        print(
+            "  ".join(
+                _dry_run_cell(value, width)
+                for value, (_, width) in zip(values, _DRY_RUN_COLUMNS)
+            ).rstrip()
+        )
+    print(rule)
+    print()
+    print(f"total:   {report['total']}")
+    print(f"valid:   {report['valid']}")
+    print(f"invalid: {report['invalid']}")
+    print()
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point.
+
+    Returns 0 when every record is valid, 1 when any record is invalid, and 2
+    when the input file is missing or is not a JSON array.
+    """
+    parser = argparse.ArgumentParser(
+        prog="pipeline/validator.py",
+        description="Validate transactions without writing anything.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="inspect the input read-only (the only supported mode)",
+    )
+    parser.add_argument(
+        "input_file",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_DRY_RUN_INPUT,
+        help=f"input transactions JSON array (default: {DEFAULT_DRY_RUN_INPUT})",
+    )
+    args = parser.parse_args(argv)
+
+    if not args.dry_run:
+        print("error: --dry-run is required", file=sys.stderr)
+        return 2
+
+    try:
+        report = dry_run(args.input_file)
+    except DryRunInputError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    print_dry_run(report, args.input_file)
+    return 1 if report["invalid"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

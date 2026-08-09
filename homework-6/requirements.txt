@@ -11,3 +11,6 @@ mcp[cli]>=1.2,<2.0
 # tests
 pytest>=8.0,<9.0
 pytest-cov>=5.0,<7.0
+
+# docs tooling — scripts/make_presentation_pdf.py only; not imported by the pipeline
+reportlab>=4.0,<5.0

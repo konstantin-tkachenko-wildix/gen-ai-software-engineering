@@ -28,6 +28,11 @@ Set `RUN_LOG` = `docs/agent-run-log.md` and pass it to every agent. Create the f
 **Gate:** `specification.md` exists; all five sections present; every Low-Level Task block has a concrete
 `File to CREATE:` and `Function to CREATE:`; no `TBD` or placeholder text remains.
 
+Match the field labels tolerantly — `^\*{0,2}File to CREATE:` — so a bolded label does not fail an
+otherwise-correct spec, and compare the three counts (`Task:`, `File to CREATE:`, `Function to CREATE:`)
+against each other rather than against an expected number. A count mismatch means some task is missing a
+field, which is the failure that actually matters.
+
 ## Stage 2 — `implementer` → source
 
 > Read `specification.md` and `AGENTS.md`. Implement every Low-Level Task in order, creating each file and

@@ -49,6 +49,19 @@ This is written **during** the build, by the agents themselves — not reconstru
   200/200/200/200/404 under `TestClient`; the MCP tools returned all 8 results; AST scan confirms zero
   `float` literals or `float()` calls in the source tree; no unmasked account and no `description` in the
   audit log or any result file.
+- Amendment (post stage 3): Low-Level Task 4 gained a `__main__` entry point. Added `dry_run`,
+  `print_dry_run`, `DryRunInputError`, `_read_input_records` and `main` to `pipeline/validator.py`, plus a
+  `sys.path` bootstrap so `python pipeline/validator.py` works when the module is executed as a script
+  rather than imported. The dry run is strictly read-only: it opens the input file and nothing else, and
+  writes nothing — no `shared/` tree, no audit record, no result file. `validate_transaction`, `run_stage`
+  and `write_result` are unchanged, so the addition is purely additive. Exit codes: 0 all valid, 1 any
+  invalid, 2 missing input / not a JSON array / `--dry-run` omitted. Verified against
+  `sample-transactions.json` (8 total, 6 valid, 2 invalid — TXN006 unrecognised currency, TXN007 negative
+  amount, exit 1), a missing file (exit 2), a JSON object rather than an array (exit 2), an all-valid
+  subset (exit 0), and `shared/` confirmed absent afterwards. The full suite still passes: 293 passed.
+  **Coverage regression:** the suite now reports 86.88% (was 93.81%), because the ~100 new lines in
+  `pipeline/validator.py` have no tests — writing them is stage 3's job, so stage 3 needs a re-run to
+  restore the >= 90% bar.
 - Spec gaps found: 7 — see below.
   1. Validator rule 4 (decimal places vs the currency's minor unit) is ordered *before* rules 5 and 6,
      which are what establish that the currency is known; the minor unit is undefined for an unrecognised
@@ -139,3 +152,63 @@ the specification. No code changed as a result of these amendments.
   - No unmasked accounts or descriptions in results, audit log, or API responses
   - Compliance flags: TXN002, TXN005 flagged for CTR; TXN003 flagged for structuring
 - Performance: 284-test run completes in 5.6 s.
+
+---
+
+## Agent 4 — doc-writer
+
+- Inputs: `specification.md`, `AGENTS.md`, `briefs/transaction-pipeline.md`, `requirements.txt`,
+  `mcp.json`, `research-notes.md`, `docs/agent-run-log.md`, `.claude/agents/doc-writer.md`,
+  `.claude/commands/*.md`, `pipeline/config.py`, `pipeline/validator.py` (read), `web_api.py`,
+  `mcp/server.py`, `frontend/index.html`, `scripts/install_hooks.py`, `scripts/coverage_gate.py`,
+  `scripts/pre-push`, `scripts/make_presentation_pdf.py`
+- Outputs: `README.md`, `HOWTORUN.md`, `docs/presentation.md`
+- Commands verified by actually running them:
+  - `rm -rf shared && python -m pytest -q` — **309 tests passed**, **94.00% total coverage**
+    (per-file: audit/compliance/config/fraud_detector/__init__ 100%, reporting 96.30%, validator
+    95.98%, settlement 92.16%, web_api 93.18%, orchestrator 87.96%, mcp/server 83.64%, envelope
+    82.69%).
+  - `rm -rf shared && python orchestrator.py` — exit 0, duration 0.07s, 5 SETTLED / 3 REJECTED,
+    settled total 105072.26 USD, exactly matching the specification's asserted numbers.
+  - `python pipeline/validator.py --dry-run` — exit 1, 6 valid / 2 invalid, confirmed `shared/`
+    absent afterwards (read-only).
+  - `python scripts/install_hooks.py --check` — reports `OK  pre-push` (already installed by an
+    earlier stage).
+  - `uvicorn web_api:app --host 127.0.0.1 --port 8000` (background) plus `curl` against
+    `GET /`, `GET /api/summary`, `POST /api/run` — all returned 200 with the same summary numbers
+    as the terminal report; process killed afterwards.
+  - `python scripts/make_presentation_pdf.py` — rendered `docs/presentation.md` to a 31,120-byte
+    PDF without error (PDF deleted afterwards since it is a regenerable artifact, not a deliverable).
+- Discrepancies between spec and implementation: none newly found. Restated the two already-recorded
+  ones that affect documentation: (1) the bulk-throughput target in the specification is the revised
+  figure (~96s measured, <120s target, not the original <60s draft) — the README and presentation use
+  the revised, measured figure only; (2) `run-summary.json` on disk carries no per-transaction list,
+  by design — the in-memory `results` key returned by `reporting.run_stage`/`run_pipeline` is what
+  `print_report` and `POST /api/run` expose, and the README's architecture diagram and presentation
+  describe it that way rather than implying the file itself contains it.
+
+## Chain driver — reusability swap test
+
+The design claim is that the four agents are domain-blind and reusable: point stage 1 at a different brief
+and the chain works unchanged. That was tested rather than asserted.
+
+A throwaway brief for an unrelated domain (a Markdown link checker — file walking, link extraction, anchor
+resolution, HTTP checking, edit-distance suggestions) was written to a scratch directory and run through
+`spec-writer` with **no edits to any agent definition**.
+
+Result: a valid 271-line specification, 5 sections, 12 Low-Level Tasks, 12/12 naming both a file and a
+function. Domain-contamination grep for `transaction|fraud|currency|settle|complian|payment|ISO 4217|TXN`
+returned 4 hits, all of which are the substring `CURRENCY` inside `MAX_CONCURRENCY_PER_HOST` — zero real
+bleed from the payments project. The agent also correctly detected that the scratch project had no
+`AGENTS.md`, recorded that as an assumption, and chose its own conventions rather than importing this
+project's.
+
+**One real defect found.** The swap-test spec used `**File to CREATE:**` (bolded) where the payments spec
+used the literal `File to CREATE:`. The content contract held; the formatting drifted. Since the stage-1
+gate greps for those literal labels, a bolded label would fail a specification that is otherwise correct.
+Fixed at both ends: `spec-writer.md` now states the five field labels are literal and unadorned and
+explains why, and the stage-1 gate in `build-from-spec.md` now matches tolerantly (`^\*{0,2}File to
+CREATE:`) and compares field counts against each other instead of an expected number.
+
+This is exactly what the swap test is for — the defect is invisible when the chain is only ever run against
+the brief it was developed on.

@@ -41,8 +41,9 @@ State the rule and the reason.
 as a concrete file list. Stage 4 documents against this; stage 2 treats it as the definition of done.
 
 **5. Low-Level Tasks** — one entry per unit of work, ordered so each can be built on the last. Every entry
-uses exactly this block:
+uses exactly this block, inside a fenced code block:
 
+````
 ```
 Task: [Name]
 Prompt: "[The exact prompt to hand an implementing agent]"
@@ -50,6 +51,13 @@ File to CREATE: [path]
 Function to CREATE: [name(args) -> return type]
 Details: [What it checks, transforms, or decides. Named thresholds, error cases, edge cases.]
 ```
+````
+
+**The five field labels are literal and unadorned.** Write `File to CREATE:` at the start of the line —
+not `**File to CREATE:**`, not `#### File to CREATE`, not a reworded equivalent. A driver script greps for
+these exact strings to gate the build before passing your work downstream, so a bolded or restyled label
+reads as a missing field and fails a specification that is otherwise correct. Formatting flair here costs
+more than it gains.
 
 The file and function fields are mandatory and must be specific. `pipeline/validator.py` and
 `process(record: dict) -> dict` are usable; "the validation module" and "a validation function" are not —
