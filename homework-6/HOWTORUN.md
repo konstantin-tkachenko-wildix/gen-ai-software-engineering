@@ -135,9 +135,33 @@ invalid, `2` if the input file is missing or is not a JSON array. Defaults to
 }
 ```
 
-Point your MCP client at this file (for Claude Code, it is picked up automatically when Claude Code
-is started from `homework-6/`, since `mcp/server.py` is a relative path resolved against the working
-directory). Once registered, `pipeline-status` exposes:
+**Claude Code does not pick this file up on its own.** It auto-loads only a file named `.mcp.json`
+(dot-prefixed), so `mcp.json` must be passed explicitly. From `homework-6/`:
+
+```
+claude --mcp-config mcp.json --strict-mcp-config
+```
+
+- `--mcp-config mcp.json` loads `context7` and `pipeline-status`.
+- `--strict-mcp-config` loads *only* those two, ignoring MCP servers configured globally on your
+  machine. Optional, but it keeps the session — and any screenshot of it — to this project's servers.
+
+Verify with `/mcp`; it should list both. Launch from `homework-6/`: `mcp.json` names `mcp/server.py`
+by relative path, resolved against the working directory.
+
+If you use it often, alias it in your PowerShell profile:
+
+```powershell
+function claude-hw6 { claude --mcp-config mcp.json --strict-mcp-config @args }
+```
+
+**Why not add a `.mcp.json` so no flag is needed?** That means two copies of the same config, and
+editing one without the other loads a stale server list *silently* — Claude Code starts normally and
+the servers are simply wrong. Forgetting the flag fails loudly instead: `/mcp` shows nothing and the
+fix is obvious. `mcp.json` is also the filename the assignment specifies, so one file keeps the
+deliverable unambiguous.
+
+Once registered, `pipeline-status` exposes:
 
 - tool `get_transaction_status(transaction_id)` — the terminal result for one transaction, or a
   structured `{"found": false, ...}` miss if there is no result or no run yet.

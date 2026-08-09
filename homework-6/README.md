@@ -118,6 +118,28 @@ in `specification.md` and `AGENTS.md`, so the same chain can build something unr
 different brief. Handoff between stages is by file only: an agent runs in an isolated context and sees
 nothing of a previous agent's reasoning, so any decision that matters was written down.
 
+### Skills are slash commands, not `.claude/skills/`
+
+The four workflow skills live in **`.claude/commands/`** — `write-spec.md`, `build-from-spec.md`,
+`run-pipeline.md`, `validate-transactions.md` — invoked as `/write-spec`, `/run-pipeline`, and so on.
+
+Claude Code has two features that can both be invoked with a leading slash: **slash commands**
+(`.claude/commands/<name>.md`) and **Agent Skills** (`.claude/skills/<name>/SKILL.md`, which the model
+can also trigger on its own from the description). This project uses slash commands, deliberately:
+
+- **The assignment specifies the path.** `TASKS.md` uses "skill" and "slash command" interchangeably and
+  names `.../commands/` every time it gives a location — for example, *"**Skill**: A slash command that
+  produces a specification following the given template (e.g. `.../commands/write-spec.md`)"*, and the
+  deliverables checklist lists `.../commands/run-pipeline.md` and `.../commands/validate-transactions.md`
+  as the graded artifacts.
+- **Both were tried; keeping both was worse.** Mirroring the four commands as `SKILL.md` files put two
+  entries with identical names into the same `/` menu, with no clear precedence between them — ambiguity
+  for no requirement that the commands did not already satisfy.
+- **Auto-triggering is a liability for the destructive one.** The only capability Agent Skills add is
+  firing on a description match rather than an explicit invocation. `/build-from-spec` respawns four
+  subagents and regenerates the specification, the whole source tree, the tests, and the documentation.
+  That should happen when someone types it, never because a sentence resembled a request for it.
+
 The specification sets a line-coverage bar of **>= 90%** over `pipeline/`, `orchestrator.py`,
 `web_api.py`, and `mcp/server.py`, with a push-blocking gate enforcing **>= 80%**. Running the suite
 today (`python -m pytest -q`) reports **309 tests passing** at **94.00% total coverage**. The gate

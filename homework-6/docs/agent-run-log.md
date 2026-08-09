@@ -212,3 +212,24 @@ CREATE:`) and compares field counts against each other instead of an expected nu
 
 This is exactly what the swap test is for — the defect is invisible when the chain is only ever run against
 the brief it was developed on.
+
+## Chain driver — skills vs slash commands
+
+Claude Code exposes two slash-invocable features: **slash commands** (`.claude/commands/<name>.md`) and
+**Agent Skills** (`.claude/skills/<name>/SKILL.md`, additionally triggerable by the model from their
+description). The four workflow skills for this project are implemented as **slash commands**.
+
+Both forms were built and compared before deciding:
+
+1. `TASKS.md` treats "skill" and "slash command" as the same thing and names `.../commands/` in every path
+   it gives (`.../commands/write-spec.md`, `.../commands/run-pipeline.md`,
+   `.../commands/validate-transactions.md`). Those files are the graded artifacts.
+2. Keeping both put two entries with identical names into the same `/` menu with no documented precedence
+   between them — ambiguity introduced for no requirement the commands did not already satisfy.
+3. The only capability Agent Skills add is auto-triggering on a description match. For `/build-from-spec`,
+   which respawns four subagents and regenerates the specification, source tree, tests and documentation,
+   that is a hazard rather than a feature — the SKILL.md draft needed an explicit cost warning to mitigate
+   a risk that only existed because the skill form had been added.
+
+The `.claude/skills/` mirrors were removed. Rationale recorded in `README.md` ("Skills are slash commands,
+not `.claude/skills/`") and in `PR_DESCRIPTION.md` under Key Architecture Decisions.
