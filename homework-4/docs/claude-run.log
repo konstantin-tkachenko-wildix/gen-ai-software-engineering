@@ -1,0 +1,35 @@
+node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...version of npm.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+> hw4-multi-agent-pipeline@1.0.0 ai:pipeline:claude
+> claude -p "Execute HW4 pipeline" --permission-mode acceptEdits
+
+Pipeline complete. Here's the final report:
+
+---
+
+**Phase 2 — Research quality:** B (Sound). All 3 bugs verified against the actual source at commit `13aed0d`. Minor deductions for a speculative mechanism stated as fact (the shell parse error) and an unacknowledged open policy question on discount bounds.
+
+**Phase 4 — Changes applied:** 5 across 4 files:
+1. `src/split.ts` — floor-plus-remainder distribution (penny preservation)
+2. `src/discount.ts` — `RangeError` guard on `applyDiscount` (rejects outside [0, 100])
+3. `src/discount.ts` — `RangeError` guard on `addTip` (rejects negative tips)
+4. `src/cli.ts` — try-catch converting `RangeError` to clean exit code 1
+5. `src/export.ts` — `execSync` shell removed, replaced with `fs.writeFileSync`
+
+**Phase 5 — Security findings (7 total, 0 critical):**
+| Severity | Count |
+|---|---|
+| HIGH | 1 — hardcoded `ADMIN_TOKEN` in `src/auth.ts` (pre-existing) |
+| MEDIUM | 2 — path traversal on `--title` (`../..` escapes `--out`); `NaN`/`Infinity` bypass the new range guards |
+| LOW | 3 — `===` token comparison; `try/catch` scope too narrow (uncaught stack traces on `--total abc`, `--people 0`); unbounded `--people` |
+| INFO | 1 — `writeFileSync` missing `mode`/`flag`, receipts world-readable |
+
+The phase-4 fix eliminated arbitrary command execution (the `execSync` shell-injection sink). Two medium findings (NaN bypass, incomplete catch scope) are gaps in phase 4's own work.
+
+**Phase 6 — Test count:** 33 total (16 new). All 5 test suites green. New tests cover: non-exact split sums, discount/tip validation errors, CLI exit code 1 on `RangeError`, and export with spaces/special characters in filenames.

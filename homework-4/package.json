@@ -1,0 +1,35 @@
+{
+  "name": "hw4-multi-agent-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A six-agent pipeline that researches, verifies, plans, fixes, security-reviews and tests a seeded sample application",
+  "main": "dist/index.js",
+  "bin": {
+    "receipt-split": "dist/index.js"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "build": "tsc",
+    "test": "jest",
+    "pipeline": "npm run ai:pipeline:claude",
+    "ai:pipeline:claude": "claude -p \"Execute HW4 pipeline\" --permission-mode acceptEdits",
+    "ai:pipeline:codex": "codex exec --sandbox workspace-write \"Execute HW4 pipeline\"",
+    "ai:pipeline:opencode": "opencode run --auto \"Execute HW4 pipeline\"",
+    "ai:pipeline:cursor": "cursor-agent -p --force \"Execute HW4 pipeline\""
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.15.21",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.3.4",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.ts"
+    ]
+  }
+}

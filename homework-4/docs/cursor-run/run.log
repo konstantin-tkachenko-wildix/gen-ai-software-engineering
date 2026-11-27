@@ -1,0 +1,21 @@
+node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...version of npm.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+> hw4-multi-agent-pipeline@1.0.0 ai:pipeline:cursor
+> cursor-agent -p --force "Execute HW4 pipeline"
+
+HW4 pipeline finished successfully on Cursor CLI against baseline `bee28e3`.
+
+| Metric | Result |
+|---|---|
+| Research quality (phase 2) | **B (Sound)** — `Result: PASS` |
+| Changes (phase 4) | **3** — `src/split.ts`, `src/discount.ts`, `src/export.ts` |
+| Security findings (phase 5) | **0 critical, 1 high, 1 medium, 3 low, 1 info** |
+| Tests (phase 6) | **31 passed** (was 17; +14 new) across 5 suites |
+
+No model fallbacks. Full run log: `docs/pipeline-run.md`.
